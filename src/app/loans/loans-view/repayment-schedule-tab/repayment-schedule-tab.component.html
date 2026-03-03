@@ -1,7 +1,12 @@
 <div class="container">
-  <div class="layout-row m-t-20 align-end align-items-center" *ngIf="!forEditing">
+  <div class="layout-row m-t-20 align-end align-items-center gap-8" *ngIf="!forEditing">
     <button mat-raised-button color="primary" (click)="exportToPDF()">
       <fa-icon icon="download" class="m-r-10"></fa-icon>Export to PDF
+    </button>
+    <!-- RPT-008: Branded export with Nova header and merchant code -->
+    <button mat-raised-button color="accent" (click)="exportBrandedPDF()"
+      matTooltip="Download branded schedule with institution header and merchant code">
+      <fa-icon icon="file-pdf" class="m-r-10"></fa-icon>Branded Schedule
     </button>
   </div>
 

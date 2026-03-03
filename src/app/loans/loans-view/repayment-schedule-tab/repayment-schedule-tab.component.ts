@@ -71,6 +71,15 @@ export class RepaymentScheduleTabComponent implements OnInit, OnChanges {
   @Input() forEditing = false;
   /** Loan Repayment Schedule Details Data */
   @Input() repaymentScheduleDetails: any = null;
+  /** RPT-008: Institution name shown in branded PDF header */
+  @Input() institutionName: string = 'Nova Microfinance';
+  /** RPT-008: Merchant/product code shown in branded PDF */
+  @Input() merchantCode: string = '';
+  /** RPT-008: Client name shown in branded PDF */
+  @Input() clientName: string = '';
+  /** RPT-008: Loan account number shown in branded PDF */
+  @Input() loanAccountNo: string = '';
+
   loanDetailsDataRepaymentSchedule: any = [];
 
   editCache: { [key: string]: any } = {};
@@ -212,6 +221,71 @@ export class RepaymentScheduleTabComponent implements OnInit, OnChanges {
         halign: 'center'
       }
     });
+    pdf.save(fileName);
+  }
+
+  /**
+   * RPT-008: Export repayment schedule as branded PDF with Nova header and merchant code.
+   * Includes institution name, loan account number, client name, and merchant code.
+   */
+  exportBrandedPDF(): void {
+    const businessDate = this.dateUtils.formatDate(this.settingsService.businessDate, Dates.DEFAULT_DATEFORMAT);
+    const accountRef = this.loanAccountNo || 'LOAN';
+    const fileName = `${this.institutionName.replace(/\s+/g, '-')}-RepaymentSchedule-${accountRef}-${businessDate}.pdf`;
+
+    const options: jsPDFOptions = {
+      orientation: 'l',
+      unit: 'in',
+      format: 'letter',
+      precision: 2,
+      compress: true,
+      putOnlyUsedFonts: true
+    };
+    const pdf = new jsPDF(options);
+
+    // Branded header
+    pdf.setFontSize(16);
+    pdf.setFont('helvetica', 'bold');
+    pdf.text(this.institutionName, 0.5, 0.5);
+
+    pdf.setFontSize(10);
+    pdf.setFont('helvetica', 'normal');
+    pdf.text('Repayment Schedule', 0.5, 0.8);
+
+    if (this.clientName) {
+      pdf.text(`Client: ${this.clientName}`, 0.5, 1.0);
+    }
+    if (this.loanAccountNo) {
+      pdf.text(`Loan Account: ${this.loanAccountNo}`, 0.5, 1.15);
+    }
+    if (this.merchantCode) {
+      pdf.text(`Merchant Code: ${this.merchantCode}`, 0.5, 1.3);
+    }
+    pdf.text(`Generated: ${businessDate}`, 0.5, this.merchantCode ? 1.45 : 1.3);
+
+    const headerEndY = this.merchantCode ? 1.6 : 1.45;
+
+    autoTable(pdf, {
+      html: '#repaymentSchedule',
+      startY: headerEndY,
+      bodyStyles: { lineColor: [0, 0, 0] },
+      styles: { fontSize: 8, cellWidth: 'auto', halign: 'center' },
+      headStyles: { fillColor: [41, 128, 185] }
+    });
+
+    // Footer
+    const pageCount = pdf.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      pdf.setPage(i);
+      pdf.setFontSize(8);
+      pdf.setFont('helvetica', 'italic');
+      pdf.text(
+        `${this.institutionName} – Confidential | Page ${i} of ${pageCount}`,
+        0.5,
+        pdf.internal.pageSize.getHeight() - 0.2
+      );
+    }
+
     pdf.save(fileName);
   }
 
